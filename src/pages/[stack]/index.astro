@@ -34,9 +34,20 @@ const difficulties = [
 ]
 const chipClass =
   'rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600 transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-500'
+
+const description = `Practice ${stackNameMap[stack]} interview questions with reference answers, code examples, and senior-level follow-ups.`
+const siteUrl = Astro.site ?? new URL(Astro.url.origin)
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: `${stackNameMap[stack]} Interview Questions`,
+  description,
+  url: new URL(`/${stack}/`, siteUrl).href,
+  isPartOf: { '@type': 'WebSite', name: 'FullstackInterview', url: siteUrl.href },
+}
 ---
 
-<BaseLayout title={`${stackNameMap[stack]} Interview Questions`}>
+<BaseLayout title={`${stackNameMap[stack]} Interview Questions | FullstackInterview`} description={description} structuredData={structuredData}>
   <section class="py-4" data-page-size={PAGE_SIZE}>
     <div class={`items-center gap-3 rounded-lg bg-gradient-to-l p-8 text-white shadow-sm ${current?.color}`}>
       <h1 class="text-3xl font-bold">

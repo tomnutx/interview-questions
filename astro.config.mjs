@@ -7,6 +7,8 @@ import sitemap from '@astrojs/sitemap';
 
 
 export default defineConfig({
+  site: process.env.PUBLIC_SITE_URL || 'https://interview.tomnut.com',
+  trailingSlash: 'always',
   vite: {
     plugins: [tailwindcss()]
   },

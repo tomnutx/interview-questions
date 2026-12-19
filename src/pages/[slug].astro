@@ -15,7 +15,11 @@ const { Content } = await render(page);
 const { title, description, updated } = page.data;
 ---
 
-<Layout title={title} description={description}>
+<Layout
+  title={`${title} | FullstackInterview`}
+  description={description ?? `Learn more about ${title} and FullstackInterview.`}
+  modifiedTime={updated}
+>
   <main class="mx-auto mt-8 max-w-3xl px-6 py-16 bg-white dark:bg-slate-900">
     <h1 class="text-3xl font-black tracking-tight text-slate-900 dark:text-slate-100">
       {title}

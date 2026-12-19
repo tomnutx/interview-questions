@@ -109,7 +109,7 @@ export const features = [
   },
   {
     title: 'Tiered & Instant Search',
-    desc: 'Filter by 🟢 Easy, 🟡 Medium, or 🔴 Hard, search across questions instantly with Pagefind, and review anywhere on static pages.',
+    desc: 'Filter by Easy, Medium, or Hard, search across questions instantly with Pagefind, and review anywhere on static pages.',
   },
 ]
 

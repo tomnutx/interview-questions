@@ -41,10 +41,34 @@ const diffColor: Record<string, string> = {
   medium: "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-300",
   hard: "bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-300",
 };
+
+const questionDescription = question.data.summary ?? `${question.data.title} — ${stackNameMap[question.data.stack]} interview question with a reference answer, code examples, and follow-up topics.`
+const siteUrl = Astro.site ?? new URL(Astro.url.origin)
+const questionUrl = new URL(`/${question.data.stack}/${Astro.params.slug}/`, siteUrl).href
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: question.data.title,
+  description: questionDescription,
+  url: questionUrl,
+  datePublished: question.data.created.toISOString(),
+  dateModified: question.data.created.toISOString(),
+  author: { '@type': 'Person', name: 'Leo Mason' },
+  publisher: { '@type': 'Organization', name: 'Tomnut', url: 'https://tomnut.com' },
+  articleSection: stackNameMap[question.data.stack],
+  keywords: question.data.tags.join(', '),
+  isPartOf: { '@type': 'WebSite', name: 'FullstackInterview', url: siteUrl.href },
+}
 ---
 
 <BaseLayout
-  title={`${question.data.title} - ${stackNameMap[question.data.stack]}`}
+  title={`${question.data.title} | ${stackNameMap[question.data.stack]} Interview`}
+  description={questionDescription}
+  canonical={questionUrl}
+  type="article"
+  publishedTime={question.data.created}
+  modifiedTime={question.data.created}
+  structuredData={structuredData}
 >
   <article class="mx-auto max-w-4xl py-8">
     <div class="surface-block p-8">

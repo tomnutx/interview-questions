@@ -3,9 +3,26 @@ import BaseLayout from '@/layouts/Layout.astro'
 import Hero from '@/components/Hero.astro'
 import StackGrid from '@/components/StackGrid.astro'
 import FeatureGrid from '@/components/FeatureGrid.astro'
+
+const siteUrl = Astro.site ?? new URL(Astro.url.origin)
+const structuredData = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'FullstackInterview',
+    url: siteUrl.href,
+    description: 'Free full-stack developer interview questions and answers.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Tomnut',
+    url: 'https://tomnut.com',
+  },
+]
 ---
 
-<BaseLayout>
+<BaseLayout structuredData={structuredData}>
   <Hero />
   <StackGrid />
   <FeatureGrid />

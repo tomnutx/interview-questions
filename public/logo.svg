@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="fi-grad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="50%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="64" height="64" rx="16" fill="url(#fi-grad)" />
+
+  <path d="M32 16L48 24L32 32L16 24L32 16Z" fill="white" fill-opacity="0.95"/>
+  <path d="M16 32L32 40L48 32" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.75"/>
+  <path d="M16 40L32 48L48 40" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.45"/>
+</svg>
