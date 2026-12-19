@@ -1,0 +1,305 @@
+---
+import { getCollection } from 'astro:content'
+import BaseLayout from '@/layouts/Layout.astro'
+import { stacks, stackNameMap } from '@/data/stacks'
+
+const PAGE_SIZE = 10
+
+export async function getStaticPaths() {
+  return stacks.map((s) => ({ params: { stack: s.key } }))
+}
+
+const { stack } = Astro.params
+const all = await getCollection('questions', (q) => q.data.stack === stack)
+const questions = all.sort(
+  (a, b) => a.data.created.valueOf() - b.data.created.valueOf()
+);
+
+const current = stacks.find((s) => s.key === stack)
+const getSlug = (id: string) => id.split('/').pop()!.replace(/\.mdx?$/, '')
+
+const diffColor: Record<string, string> = {
+  easy: 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-300',
+  medium: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-300',
+  hard: 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-300',
+}
+const diffLabel: Record<string, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }
+
+const allTags = [...new Set(questions.flatMap((q) => q.data.tags))].sort()
+const difficulties = [
+  { key: 'all', label: 'All' },
+  { key: 'easy', label: 'Easy' },
+  { key: 'medium', label: 'Medium' },
+  { key: 'hard', label: 'Hard' },
+]
+const chipClass =
+  'rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600 transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-500'
+---
+
+<BaseLayout title={`${stackNameMap[stack]} Interview Questions`}>
+  <section class="py-4" data-page-size={PAGE_SIZE}>
+    <div class={`items-center gap-3 rounded-lg bg-gradient-to-l p-8 text-white shadow-sm ${current?.color}`}>
+      <h1 class="text-3xl font-bold">
+        {stackNameMap[stack]} Interview {questions.length} Questions
+      </h1>
+      <div class="mt-6">{current?.desc}</div>
+    </div>
+
+    <!-- Filters -->
+    <div class="surface-block mt-6 grid gap-4 px-4 py-4 md:grid-cols-2 md:px-8 lg:flex lg:flex-wrap lg:items-center">
+      <!-- Difficulty -->
+      <div class="flex min-w-0 flex-wrap items-center gap-2">
+        <span class="shrink-0 text-xs text-slate-500">Difficulty:</span>
+        <div class="flex flex-wrap gap-2">
+          {difficulties.map((d) => (
+            <button type="button" data-diff={d.key} class={`difficulty-btn ${chipClass}`}>
+              {d.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <!-- Tags -->
+      <div class="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:flex-1">
+        <span class="shrink-0 text-xs text-slate-500">Tags:</span>
+        <div id="tag-dropdown" class="relative w-full min-w-0 sm:max-w-xs lg:max-w-sm">
+          <button
+            type="button"
+            id="tag-trigger"
+            class="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-500"
+          >
+            <span id="tag-placeholder" class="min-w-0 flex-1 truncate text-left text-slate-400">
+              Select up to 10 tags, searchable
+            </span>
+            <svg class="h-4 w-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+
+          <div
+            id="tag-panel"
+            class="absolute left-0 top-full z-30 mt-1 hidden w-full min-w-[18rem] max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900 sm:w-96"
+          >
+            <input
+              id="tag-search"
+              type="search"
+              placeholder="Search tags..."
+              class="mb-3 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            />
+            <div id="tag-options" class="grid max-h-64 grid-cols-2 gap-1 overflow-y-auto sm:grid-cols-3">
+              {allTags.map((tag) => (
+                <button
+                  type="button"
+                  data-tag={tag}
+                  class="tag-option truncate rounded-md px-2 py-1.5 text-left text-xs text-slate-700 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Keyword -->
+      <div class="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:w-auto">
+        <span class="shrink-0 text-xs text-slate-500">Title:</span>
+        <input
+          id="question-search"
+          type="search"
+          placeholder="Search title or tags..."
+          class="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-indigo-500 sm:max-w-xs"
+        />
+      </div>
+    </div>
+
+    <p
+      id="empty-state"
+      class="mt-4 hidden rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700"
+    >
+      No questions match your filters.
+    </p>
+
+    <!-- List -->
+    <ul id="question-list" class="surface-block mt-4 p-4">
+      {questions.map((q) => (
+        <li
+          data-difficulty={q.data.difficulty}
+          data-tags={q.data.tags.join(',')}
+          data-title={q.data.title.toLowerCase()}
+          class="hidden"
+        >
+          <a
+            href={`/${stack}/${getSlug(q.id)}/`}
+            class="block border-b border-gray-200 bg-white p-4 transition hover:bg-gray-50 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:bg-slate-800"
+          >
+            <div class="flex items-start justify-between gap-4">
+              <h2 class="text-lg font-semibold">{q.data.title}</h2>
+              <span class={`shrink-0 rounded-md p-2 text-xs ${diffColor[q.data.difficulty]}`}>
+                {diffLabel[q.data.difficulty] ?? q.data.difficulty}
+              </span>
+            </div>
+            {q.data.tags.length > 0 && (
+              <div class="mt-3 flex flex-wrap gap-2">
+                {q.data.tags.map((tag) => (
+                  <span class="rounded-md bg-indigo-50 px-2 py-0.5 text-xs text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <!-- Pagination -->
+    <nav id="pagination" class="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination"></nav>
+  </section>
+</BaseLayout>
+
+<script>
+  import { createPagination } from '@/utils/pagination'
+  import { filterQuestionItems, type QuestionState } from '@/utils/questionFilter'
+
+  const MAX_TAGS = 10
+  const section = document.querySelector<HTMLElement>('section[data-page-size]')
+  const PAGE_SIZE = Number(section?.dataset.pageSize) || 10
+
+  const state: QuestionState = {
+    difficulty: 'all',
+    tags: new Set<string>(),
+    keyword: '',
+    page: 1,
+  }
+
+  const pagination = createPagination({ pageSize: PAGE_SIZE })
+
+  const list = document.getElementById('question-list')
+  const empty = document.getElementById('empty-state')
+  const paginationEl = document.getElementById('pagination')
+  const search = document.getElementById('question-search') as HTMLInputElement | null
+  const items = Array.from(document.querySelectorAll<HTMLLIElement>('#question-list > li'))
+
+  const dropdown = document.getElementById('tag-dropdown')
+  const trigger = document.getElementById('tag-trigger')
+  const panel = document.getElementById('tag-panel')
+  const tagSearch = document.getElementById('tag-search') as HTMLInputElement | null
+  const tagPlaceholder = document.getElementById('tag-placeholder')
+  const tagOptions = Array.from(document.querySelectorAll<HTMLButtonElement>('.tag-option'))
+
+  const updateTriggerText = () => {
+    if (!tagPlaceholder) return
+    const hasTags = state.tags.size > 0
+    tagPlaceholder.textContent = hasTags
+      ? `${state.tags.size} selected: ${[...state.tags].join(', ')}`
+      : 'Select up to 10 tags, searchable'
+    tagPlaceholder.classList.toggle('text-slate-400', !hasTags)
+    tagPlaceholder.classList.toggle('text-slate-700', hasTags)
+    tagPlaceholder.classList.toggle('dark:text-slate-200', hasTags)
+  }
+
+  const renderPagination = (totalPages: number, currentPage: number) => {
+    if (!paginationEl) return
+    if (totalPages <= 1) {
+      paginationEl.innerHTML = ''
+      return
+    }
+
+    const baseBtn =
+      'rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 transition hover:border-slate-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+    const pages = Array.from({ length: totalPages }, (_, i) => i + 1)
+
+    paginationEl.innerHTML = [
+      `<button type="button" data-page="${currentPage - 1}" ${currentPage === 1 ? 'disabled' : ''} class="${baseBtn}">Previous</button>`,
+      ...pages.map((n) =>
+        `<button type="button" data-page="${n}" class="rounded-lg px-3 py-1.5 text-sm transition ${
+          n === currentPage
+            ? 'bg-indigo-600 text-white dark:bg-indigo-500'
+            : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+        }">${n}</button>`
+      ),
+      `<button type="button" data-page="${currentPage + 1}" ${currentPage === totalPages ? 'disabled' : ''} class="${baseBtn}">Next</button>`,
+    ].join('')
+  }
+
+  const apply = () => {
+    const filtered = filterQuestionItems(items, state)
+    const total = filtered.length
+    const slice = pagination.getPageSlice(filtered, state.page)
+    state.page = slice.page
+
+    const visible = new Set(slice.items)
+    items.forEach((li) => li.classList.toggle('hidden', !visible.has(li)))
+
+    empty?.classList.toggle('hidden', total > 0)
+    list?.classList.toggle('hidden', total === 0)
+    renderPagination(slice.totalPages, slice.page)
+  }
+
+  const resetAndApply = () => {
+    state.page = 1
+    pagination.reset()
+    apply()
+  }
+
+  paginationEl?.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-page]')
+    if (!btn || btn.disabled) return
+    const page = Number(btn.dataset.page)
+    if (!Number.isFinite(page)) return
+    state.page = pagination.setPage(page, filterQuestionItems(items, state).length)
+    apply()
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  })
+
+  document.querySelectorAll<HTMLButtonElement>('.difficulty-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.difficulty = btn.dataset.diff || 'all'
+      document.querySelectorAll('.difficulty-btn').forEach((b) => b.classList.remove('is-active'))
+      btn.classList.add('is-active')
+      resetAndApply()
+    })
+  })
+
+  trigger?.addEventListener('click', (e) => {
+    e.stopPropagation()
+    panel?.classList.toggle('hidden')
+  })
+
+  document.addEventListener('click', (e) => {
+    if (dropdown && !dropdown.contains(e.target as Node)) panel?.classList.add('hidden')
+  })
+
+  tagSearch?.addEventListener('input', () => {
+    const kw = tagSearch.value.trim().toLowerCase()
+    tagOptions.forEach((btn) => {
+      btn.classList.toggle('hidden', !!kw && !(btn.dataset.tag || '').toLowerCase().includes(kw))
+    })
+  })
+
+  tagOptions.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tag = btn.dataset.tag!
+      if (state.tags.has(tag)) {
+        state.tags.delete(tag)
+        btn.classList.remove('is-selected')
+      } else {
+        if (state.tags.size >= MAX_TAGS) return
+        state.tags.add(tag)
+        btn.classList.add('is-selected')
+      }
+      updateTriggerText()
+      resetAndApply()
+    })
+  })
+
+  search?.addEventListener('input', () => {
+    state.keyword = search.value.trim().toLowerCase()
+    resetAndApply()
+  })
+
+  document.querySelector('.difficulty-btn[data-diff="all"]')?.classList.add('is-active')
+  updateTriggerText()
+  apply()
+</script>

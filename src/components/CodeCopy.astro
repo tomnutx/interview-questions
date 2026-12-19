@@ -1,0 +1,74 @@
+---
+---
+
+<script>
+  const COPY_ICON = `
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  `
+
+  const CHECK_ICON = `
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  `
+
+  const copyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      const ok = document.execCommand('copy')
+      document.body.removeChild(ta)
+      return ok
+    }
+  }
+
+  const enhance = () => {
+    document.querySelectorAll<HTMLElement>('pre.astro-code').forEach((pre) => {
+      if (pre.dataset.copyReady === '1') return
+      pre.dataset.copyReady = '1'
+
+      const wrapper = document.createElement('div')
+      wrapper.className = 'code-block-wrapper'
+      pre.parentNode?.insertBefore(wrapper, pre)
+      wrapper.appendChild(pre)
+
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'code-copy-btn'
+      btn.innerHTML = COPY_ICON
+      btn.setAttribute('aria-label', '复制代码')
+      btn.title = '复制代码'
+
+      btn.addEventListener('click', async () => {
+        const code = pre.querySelector('code')?.innerText ?? pre.innerText
+        const ok = await copyText(code)
+        btn.innerHTML = ok ? CHECK_ICON : COPY_ICON
+        btn.setAttribute('aria-label', ok ? '已复制' : '复制失败')
+        btn.title = ok ? '已复制' : '复制失败'
+        btn.classList.toggle('is-copied', ok)
+
+        setTimeout(() => {
+          btn.innerHTML = COPY_ICON
+          btn.setAttribute('aria-label', '复制代码')
+          btn.title = '复制代码'
+          btn.classList.remove('is-copied')
+        }, 1600)
+      })
+
+      wrapper.appendChild(btn)
+    })
+  }
+
+  enhance()
+  document.addEventListener('astro:page-load', enhance)
+</script>

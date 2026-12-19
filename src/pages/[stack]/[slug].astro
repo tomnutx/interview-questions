@@ -1,0 +1,113 @@
+---
+import { getCollection, render } from "astro:content";
+import type { CollectionEntry } from "astro:content";
+import BaseLayout from "@/layouts/Layout.astro";
+import { stacks, stackNameMap } from "@/data/stacks";
+import CodeCopy from "@/components/CodeCopy.astro";
+
+interface Props {
+  question: CollectionEntry<"questions">;
+}
+
+export async function getStaticPaths() {
+  const all = await getCollection("questions");
+  return all.map((q) => ({
+    params: {
+      stack: q.data.stack,
+      slug: q.id
+        .split("/")
+        .pop()!
+        .replace(/\.mdx?$/, ""),
+    },
+    props: { question: q },
+  }));
+}
+
+const { question } = Astro.props as Props;
+const { Content } = await render(question);
+
+const siblings = (
+  await getCollection("questions", (q) => q.data.stack === question.data.stack)
+).sort((a, b) => a.data.order - b.data.order);
+
+const index = siblings.findIndex((q) => q.id === question.id);
+const prev = siblings[index - 1];
+const next = siblings[index + 1];
+
+const current = stacks.find((s) => s.key === question.data.stack);
+
+const diffColor: Record<string, string> = {
+  easy: "bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-300",
+  medium: "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-300",
+  hard: "bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-300",
+};
+---
+
+<BaseLayout
+  title={`${question.data.title} - ${stackNameMap[question.data.stack]}`}
+>
+  <article class="mx-auto max-w-4xl py-8">
+    <div class="surface-block p-8">
+      <div class="mt-2 flex items-center gap-2">
+        <span
+          class={`h-2 w-6 rounded-full bg-gradient-to-r ${current?.color}`}
+        ></span>
+        <span class="text-xs text-slate-500">
+          {stackNameMap[question.data.stack]}
+        </span>
+      </div>
+
+      <h1 class="mt-3 text-3xl font-bold leading-tight">
+        {question.data.title}
+      </h1>
+
+      <div class="mt-4 flex flex-wrap gap-2">
+        <span class={`rounded-md p-2 text-xs ${diffColor[question.data.difficulty]}`}>
+          {question.data.difficulty}
+        </span>
+        {question.data.tags.length > 0 &&
+          question.data.tags.map((tag) => (
+            <span class="rounded-md bg-indigo-50 p-2 text-xs text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300">
+              {tag}
+            </span>
+          ))}
+      </div>
+    </div>
+
+    <div class="prose prose-slate mt-8 max-w-none dark:prose-invert surface-block p-8">
+      <Content />
+    </div>
+    <CodeCopy />
+
+    <nav class="mt-8 grid gap-4 p-8 sm:grid-cols-2 surface-block">
+      {prev ? (
+        <a
+          href={`/${question.data.stack}/${prev.id
+            .split("/")
+            .pop()!
+            .replace(/\.mdx?$/, "")}/`}
+          class="rounded-xl border border-slate-200 p-4 text-sm transition hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-600"
+        >
+          <span class="text-slate-500">上一篇</span>
+          <p class="mt-1 font-medium">{prev.data.title}</p>
+        </a>
+      ) : (
+        <div />
+      )}
+      {next ? (
+        <a
+          href={`/${question.data.stack}/${next.id
+            .split("/")
+            .pop()!
+            .replace(/\.mdx?$/, "")}/`}
+          class="rounded-xl border border-slate-200 p-4 text-right text-sm transition hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-600"
+        >
+          <span class="text-slate-500">下一篇</span>
+          <p class="mt-1 font-medium">{next.data.title}</p>
+        </a>
+      ) : (
+        <div />
+      )}
+    </nav>
+  </article>
+</BaseLayout>
